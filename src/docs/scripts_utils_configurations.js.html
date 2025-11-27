@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: scripts/utils/configurations.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: scripts/utils/configurations.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>class Configurations {
+    domain = {subdomain: "", secondLevelDomain: ""}
+    //this could be a class that returns &lt;path>+/&lt;name> for path and &lt;name> for name but for simplicity’s sake it is not
+    //path does include the name
+    pyodide = {
+        paths : {workingDir: "", circuits: "", simplipfyAPI: "", solutions: ""},
+        names : {circuits: "", simplipfyAPI: "", solutions: ""}
+    }
+    server = {
+        paths : {workingDir: "", circuits: "", simplipfyAPI: "", packages: ""},
+        names : {circuits: "", simplipfyAPI: "", packages: ""},
+    }
+    tools = {
+        customCircuits: {
+            paths: {dir: ""},
+            names: {dir: ""}
+        },
+        svgGen: {
+            paths: {dir: ""},
+            names: {dir: ""}
+        },
+        svgScan: {
+            paths: {dir: ""},
+            names: {dir: "", file: ""}
+        },
+    }
+    page = {
+        // time in ms before a page load is aborted
+        values: {/** @type {int} */timeout: 20e3}
+    }
+
+    constructor() {
+        if (!Configurations.instance) {
+            hashObject ??= new HashObject();
+            Configurations.instance = this;
+        }
+
+        return Configurations.instance
+    }
+
+    static async getInstance(){
+        return new Configurations();
+    }
+
+    async initialize(){
+        this.domain.subdomain = window.location.hostname.split('.').slice(0, -2).join('.');
+        this.domain.secondLevelDomain = window.location.hostname.replace("\.(io|org)","").split(".")[1] || "";
+
+        let srcRootPath = window.location.pathname;
+        if (srcRootPath !== null &amp;&amp; srcRootPath.endsWith("index.html")) {
+            srcRootPath = srcRootPath.replace("index.html", "");
+            if (!srcRootPath.endsWith("/")) {
+                srcRootPath += "/";
+            }
+        }
+        this.server.paths.workingDir = srcRootPath;
+
+        let conf = await this.loadConf();
+
+        let circuitsServerName = conf["server.names.circuits"]
+        if (!circuitsServerName.endsWith(".zip")) {
+            circuitsServerName = circuitsServerName + ".zip";
+        }
+        this.server.names.circuits = circuitsServerName;
+
+        this.server.paths.circuits = this.server.names.circuits;
+        this.server.names.simplipfyAPI = conf["server.names.simplipfyAPI"];
+        this.server.paths.simplipfyAPI = this.gitHubProject + this.server.names.simplipfyAPI;
+        this.server.names.packages = conf["server.names.packages"];
+        this.server.paths.packages = this.server.names.packages + "/";
+
+        this.pyodide.paths.workingDir = conf["pyodide.paths.workingDir"];
+        let basePath = this.pyodide.paths.workingDir + "/";
+
+        if(hashObject.hasCustomCircuits){
+            this.#updateForCustomCircuits();
+        }
+
+        this.pyodide.names.circuits = this.server.names.circuits.replace(".zip", "");
+        this.pyodide.paths.circuits = basePath + this.pyodide.names.circuits;
+        this.pyodide.names.solutions = conf["pyodide.names.solutions"];
+        this.pyodide.paths.solutions = basePath + this.pyodide.names.solutions;
+        this.pyodide.names.simplipfyAPI = this.server.names.simplipfyAPI;
+        this.pyodide.paths.simplipfyAPI = basePath + this.pyodide.names.simplipfyAPI;
+
+        // Where uploaded user zip dirs are stored
+        this.tools.svgGen.names.dir = conf["tools.svgGen.names.dir"];
+        this.tools.svgGen.paths.dir = basePath + this.tools.svgGen.names.dir;
+        this.tools.customCircuits.names.dir = conf["tools.customCircuits.names.dir"];
+        this.tools.customCircuits.paths.dir = basePath + this.tools.customCircuits.names.dir;
+        this.tools.svgScan.names.dir = conf["tools.svgScan.paths.dir"]
+        this.tools.svgScan.paths.dir = basePath + this.tools.svgScan.names.dir;
+        this.tools.svgScan.names.file = conf["tools.svgScan.names.file"];
+
+        this.page.values.timeout = Number.parseInt(conf["page.values.timeout"]);
+    }
+
+    async loadConf() {
+        let test = await fetch(this.server.paths.workingDir + "src/conf/conf.json");
+        return await test.json();
+    }
+
+    get isGitHubPage(){
+        return this.domain.secondLevelDomain === "github";
+    }
+
+    get gitHubUser() {
+        return this.domain.subdomain;
+    }
+
+    get gitHubProject() {
+        return this.server.paths.workingDir;
+    }
+
+    #updateForCustomCircuits(){
+        let sourceCircuitPath, pyodideCircuitPath
+        // try to solve this with a server rewrite rule
+        //the folders lay in the base directiory but the acces would be
+        let fileName = hashObject.customCircuits.file;
+        if (fileName.endsWith(".zip")) {
+            fileName.replace(".zip", "");
+        }
+
+        let custCirFolderName = "CustomCircuits/" + hashObject.customCircuits.user + "/";
+        this.server.names.circuits = fileName + ".zip";
+
+        if (window.location.host === "localhost"){
+            this.server.paths.circuits = this.gitHubProject + custCirFolderName + this.server.names.circuits;
+        }
+        else{
+            // store custom circuit files one folder above simplipfy on server to make them version independent
+            this.server.paths.circuits = "../"+ custCirFolderName + this.server.names.circuits;
+        }
+    }
+}</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="AboutPage.html">AboutPage</a></li><li><a href="CheatSheetPage.html">CheatSheetPage</a></li><li><a href="CircuitSet.html">CircuitSet</a></li><li><a href="Content.html">Content</a></li><li><a href="ExtraLiveModal.html">ExtraLiveModal</a></li><li><a href="FirstPage.html">FirstPage</a></li><li><a href="FunctionsInterface.html">FunctionsInterface</a></li><li><a href="GameOverModal.html">GameOverModal</a></li><li><a href="KirchhoffPage.html">KirchhoffPage</a></li><li><a href="LandingPage.html">LandingPage</a></li><li><a href="LandingPageVisits.html">LandingPageVisits</a></li><li><a href="LoadingSomethingPage.html">LoadingSomethingPage</a></li><li><a href="LocalStorageWriter.html">LocalStorageWriter</a></li><li><a href="MagneticPage.html">MagneticPage</a></li><li><a href="Modal.html">Modal</a></li><li><a href="NavigationPage.html">NavigationPage</a></li><li><a href="Page.html">Page</a></li><li><a href="PageManager.html">PageManager</a></li><li><a href="SelectPage.html">SelectPage</a></li><li><a href="SelectorBuilder.html">SelectorBuilder</a></li><li><a href="SetLandingPage.html">SetLandingPage</a></li><li><a href="SettingsPage.html">SettingsPage</a></li><li><a href="SimplifierPage.html">SimplifierPage</a></li><li><a href="SimplifierSVG.html">SimplifierSVG</a></li><li><a href="SkipLandingModal.html">SkipLandingModal</a></li><li><a href="SliderValues.html">SliderValues</a></li><li><a href="StepwisePage.html">StepwisePage</a></li><li><a href="TimeVal.html">TimeVal</a></li><li><a href="ToolsPage.html">ToolsPage</a></li><li><a href="WheatstonePage.html">WheatstonePage</a></li><li><a href="contentTemplate.html">contentTemplate</a></li><li><a href="modalTemplate.html">modalTemplate</a></li><li><a href="pageTemplate.html">pageTemplate</a></li></ul><h3>Global</h3><ul><li><a href="global.html#awaitVal">awaitVal</a></li><li><a href="global.html#checkJunctionLaw">checkJunctionLaw</a></li><li><a href="global.html#checkVoltageLoop">checkVoltageLoop</a></li><li><a href="global.html#circuitMapper">circuitMapper</a></li><li><a href="global.html#colors">colors</a></li><li><a href="global.html#conf">conf</a></li><li><a href="global.html#createAndShowStep0">createAndShowStep0</a></li><li><a href="global.html#createParamMap">createParamMap</a></li><li><a href="global.html#customFiles">customFiles</a></li><li><a href="global.html#generateTexts">generateTexts</a></li><li><a href="global.html#getAdditionCalculation">getAdditionCalculation</a></li><li><a href="global.html#getElementsAndRelationDescription">getElementsAndRelationDescription</a></li><li><a href="global.html#getElementsFromSvgContainer">getElementsFromSvgContainer</a></li><li><a href="global.html#getPromiseAndResolve">getPromiseAndResolve</a></li><li><a href="global.html#getReciprocalCalculation">getReciprocalCalculation</a></li><li><a href="global.html#hashObject">hashObject</a></li><li><a href="global.html#languageManager">languageManager</a></li><li><a href="global.html#main">main</a></li><li><a href="global.html#moreThanOneCircuitInSet">moreThanOneCircuitInSet</a></li><li><a href="global.html#nextKirchhoffCurrStep">nextKirchhoffCurrStep</a></li><li><a href="global.html#nextKirchhoffVoltStep">nextKirchhoffVoltStep</a></li><li><a href="global.html#nextSimplifierStep">nextSimplifierStep</a></li><li><a href="global.html#packageManager">packageManager</a></li><li><a href="global.html#pageHistory">pageHistory</a></li><li><a href="global.html#pageManager">pageManager</a></li><li><a href="global.html#participantName">participantName</a></li><li><a href="global.html#removeSourceFromElements">removeSourceFromElements</a></li><li><a href="global.html#requestResponse">requestResponse</a></li><li><a href="global.html#selectorBuilder">selectorBuilder</a></li><li><a href="global.html#serverFiles">serverFiles</a></li><li><a href="global.html#setupCalculationBtn">setupCalculationBtn</a></li><li><a href="global.html#setupCircuitContainer">setupCircuitContainer</a></li><li><a href="global.html#setupExplanationButtons">setupExplanationButtons</a></li><li><a href="global.html#setupSvgDivContainerAndData">setupSvgDivContainerAndData</a></li><li><a href="global.html#setupVoltageCurrentBtn">setupVoltageCurrentBtn</a></li><li><a href="global.html#showMessage">showMessage</a></li><li><a href="global.html#startTime">startTime</a></li><li><a href="global.html#state">state</a></li><li><a href="global.html#worker">worker</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Nov 27 2025 13:58:24 GMT+0100 (Mitteleuropäische Normalzeit)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

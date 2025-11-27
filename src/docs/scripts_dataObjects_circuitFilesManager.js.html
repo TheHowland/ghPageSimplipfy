@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: scripts/dataObjects/circuitFilesManager.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: scripts/dataObjects/circuitFilesManager.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>class CircuitFilesManager {
+    /** @type {Array&lt;CircuitSet>} */
+    circuitSets= [];
+    loaded = false;
+
+    /** @returns {CircuitSet} */
+    get quickStartSet() {
+        // because of the predefined order from definitions the quickstart is at the first element in the list
+        // if it is in the list
+        if (this.circuitSets[0].identifier === this.quickStartIdentifier) {
+            return this.circuitSets[0];
+        }
+        else {
+            return new CircuitSet(this.quickStartIdentifier, [])
+        }
+    }
+
+    constructor() {
+        // the path to the user uploaded files in pyodide
+        this.customCircuitsPath = conf.tools.customCircuits.paths.dir
+        // the path to fetched circuits in pyodide
+        this.serverCircuitsPath = conf.pyodide.paths.circuits
+        this.zipDirName = "";
+        this.files = {}
+
+        this.quickStartIdentifier = window.definitions.selectorIDs.quickstart
+    }
+
+    async initStandardCircuits(){
+        await this.#getStandardFiles();
+        await this.#recreateAndFilter(this.serverCircuitsPath);
+        await this.mapCircuits(window.definitions.mode.learn);
+        this.loaded = true;
+    }
+
+    async initCustomCircuits(){
+        await this.#getUserFiles();
+        await this.#recreateAndFilter(this.customCircuitsPath + "/" + this.zipDirName);
+        await this.mapCircuits(window.definitions.mode.custom);
+        this.loaded = true;
+    }
+
+    /** reads the files uploaded by a user and saves them in this.files for further processing */
+    async #getUserFiles(){
+        let arrayBuffer;
+        let status;
+
+        // Load user circuits from local file with pyodide
+        // Check if dir for user circuits exists
+        let dirs_;
+        [status, dirs_] = await state.apis.pyodide.readDir(conf.pyodide.paths.workingDir);
+        if (!dirs_.includes(conf.tools.customCircuits.names.dir)) {
+            await state.apis.pyodide.mkdir(this.customCircuitsPath);
+        }
+        // Check if dir for this circuit.zip name already exists
+        this.zipDirName = state.selectedZipDir.name.replace(".zip", "").replace(" ", "_");
+        let dirs;
+        [status, dirs] = await state.apis.pyodide.readDir(this.customCircuitsPath);
+        if (dirs.includes(this.zipDirName)) {
+            // Dir exists, delete it
+            await state.apis.pyodide.recursiveRmdir(this.customCircuitsPath + "/" + this.zipDirName);
+        }
+        // Unpack new dir
+        arrayBuffer = await state.selectedZipDir.arrayBuffer();
+
+        // Define storage path for user dirs
+        let options = Object.assign({}, {extractDir: this.customCircuitsPath});
+        // Load the array buffer into pyodide
+        await state.apis.pyodide.unpackArchive(arrayBuffer, ".zip", options);
+
+        // Read files of new dir
+        [status, this.circuitDirs] = await state.apis.pyodide.readDir(this.customCircuitsPath + "/" + this.zipDirName);
+        if (status === "error") {
+            // Example for this error:
+            // User downloaded Circuits_example.zip the second time, so it is renamed to Circuits_example(1).zip
+            // Now conflicting names between Circuits_example inside the zip dir (and the name inside pyodide) and Circuits_example(1).zip
+            console.error("Error reading user circuit directory");
+            setTimeout(() => {
+                showMessage(languageManager.currentLang.alerts.alertMaybeConflictingNames + state.selectedZipDir.name, "info", false);
+            });
+        }
+    }
+
+    /** reads the standard files from the simplipfy.org server and saves them in this.files for further processing */
+    async #getStandardFiles(){
+        // Load default circuits
+        let cirArrBuff = await (await fetch(conf.server.paths.circuits)).arrayBuffer();
+        await state.apis.pyodide.unpackArchive(cirArrBuff, ".zip");
+        let status;
+        [status, this.circuitDirs] = await state.apis.pyodide.readDir(this.serverCircuitsPath);
+
+        // Calculate hash of circuits to check if they are up to date
+        // this is used to manage the done x of n circuits on the select page if the circuits hash changes those are
+        // reset to 0 of n
+        this.getHash(cirArrBuff).then((hash) => {
+            // Check if this hash is already stored in localStorage
+            let storedHash = storageManager.circuitsHash.loadValue()
+            if (storedHash !== hash) {
+                // Hash is not stored or different, store it and delete all cashed circuit info
+                storageManager.circuitsHash.setValue(hash);
+                // Delete all cached circuit info with key name
+                // - starting with "doneCircuits-"
+                // - ending with "animation-shown"
+                storageManager.circuitsDone.reset();
+                storageManager.animationShown.reset();
+            } else {
+                // Hash is the same, no need to update the cache for selector counter etc.
+            }
+        });
+    }
+
+    async getHash(buffer) {
+        const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    /**
+     * recreate the folder structure from readPath in this.files
+     * @param {string} readPath the path where pyodide reads using FS interface
+     * */
+    async #recreateAndFilter(readPath){
+        this.circuitDirs = this.circuitDirs.filter((file) => file !== "." &amp;&amp; file !== ".." &amp;&amp; file !== "readme.md");
+        this.files = {};
+
+        for (let dir of this.circuitDirs) {
+            let circuits = [];
+            let status;
+
+            [status, circuits] = await state.apis.pyodide.readDir(`${readPath}/${dir}`);
+            circuits = circuits.filter((file) =>
+                file !== "."
+                &amp;&amp; file !== ".."
+                &amp;&amp; !file.endsWith(".svg")
+                &amp;&amp; !file.endsWith(".json"));
+            this.files[dir] = circuits
+        }
+        console.log("Read circuit files");
+    }
+
+    /** create CircuitSets from the directories
+     * @param mode {window.definitions.mode} */
+    async mapCircuits (mode = window.definitions.mode.learn) {
+        return new Promise(async (resolve) => {
+
+            try {
+                /** @type {Object&lt;string>} */
+                const ids = window.definitions.selectorIDs
+                /** @type {Array&lt;string>} */
+                const allowedDirNames = Object.values(window.definitions.allowedDirNames)
+                for (let /** @type {string} */ dir of allowedDirNames) {
+                    // there are different pages for the solutions so we need to know which folder to map to stepwisePage,
+                    // kirchhoffPage, wheatstonePage and maybe more therefore we need to predefine allowed directories
+
+                    if (!this.files[dir]) continue;
+
+                    let newSet = await this.createCircuitSets(dir, ids[dir], mode)
+                    this.circuitSets.push(newSet)
+                }
+
+                for (let dir of Object.keys(this.files)){
+                    if (!allowedDirNames.includes(dir)) {
+                        console.error("Forbidden dir name: " + dir);
+                        setTimeout(() => {
+                            showMessage(languageManager.currentLang.selector.forbiddenDir + dir, "error", false);
+                        }, 0);
+                    }
+                }
+
+                resolve();
+            } catch (error) {
+                console.trace(error)
+                console.error("Error mapping circuits: " + error);
+                setTimeout(() => {
+                    showMessage(languageManager.currentLang.alerts.alertMappingCircuitsError + error, "info", false);
+                });
+                pushErrorEventMatomo(errorActions.circuitMappingError, error);
+            }
+        });
+    }
+
+    /**
+     *
+     * @param dir {string}
+     * @param identifier {window.definitions.selectorIDs} identifier from src/source/definitions/colorIdDs.js
+     * @param mode {window.definitions.mode} where a circuit is started from (changes paths)
+     * @returns {Promise&lt;CircuitSet>}
+     */
+    async createCircuitSets(dir, identifier, mode) {
+        if (!Object.values(window.definitions.selectorIDs).includes(identifier)) {
+            console.error("Unknown identifier: " + identifier);
+            console.error("Allowed Identifiers: " + Object.values(window.definitions.selectorIDs));
+        }
+
+        /** @type {Array&lt;CircuitMap>} */
+        let circuitMaps = [];
+
+        for (let circuitFileName of this.files[dir]) {
+            let circuit = await (new CircuitMap()).init(circuitFileName, dir, identifier, circuitMaps, mode)
+            circuitMaps.push(circuit);
+        }
+
+        circuitMaps.sort((a, b) => this._compareByCircuitDivIds(a,b));
+
+        return new CircuitSet(identifier, circuitMaps);
+    }
+
+    /**
+     * @param a {CircuitMap}
+     * @param b {CircuitMap}
+     * */
+    _compareByCircuitDivIds(a,b) {
+        if (a.circuitId &lt; b.circuitId) {
+            return -1;
+        }
+        if (a.circuitId > b.circuitId) {
+            return 1;
+        }
+        return 0;
+    }
+}</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="AboutPage.html">AboutPage</a></li><li><a href="CheatSheetPage.html">CheatSheetPage</a></li><li><a href="CircuitSet.html">CircuitSet</a></li><li><a href="Content.html">Content</a></li><li><a href="ExtraLiveModal.html">ExtraLiveModal</a></li><li><a href="FirstPage.html">FirstPage</a></li><li><a href="FunctionsInterface.html">FunctionsInterface</a></li><li><a href="GameOverModal.html">GameOverModal</a></li><li><a href="KirchhoffPage.html">KirchhoffPage</a></li><li><a href="LandingPage.html">LandingPage</a></li><li><a href="LandingPageVisits.html">LandingPageVisits</a></li><li><a href="LoadingSomethingPage.html">LoadingSomethingPage</a></li><li><a href="LocalStorageWriter.html">LocalStorageWriter</a></li><li><a href="MagneticPage.html">MagneticPage</a></li><li><a href="Modal.html">Modal</a></li><li><a href="NavigationPage.html">NavigationPage</a></li><li><a href="Page.html">Page</a></li><li><a href="PageManager.html">PageManager</a></li><li><a href="SelectPage.html">SelectPage</a></li><li><a href="SelectorBuilder.html">SelectorBuilder</a></li><li><a href="SetLandingPage.html">SetLandingPage</a></li><li><a href="SettingsPage.html">SettingsPage</a></li><li><a href="SimplifierPage.html">SimplifierPage</a></li><li><a href="SimplifierSVG.html">SimplifierSVG</a></li><li><a href="SkipLandingModal.html">SkipLandingModal</a></li><li><a href="SliderValues.html">SliderValues</a></li><li><a href="StepwisePage.html">StepwisePage</a></li><li><a href="TimeVal.html">TimeVal</a></li><li><a href="ToolsPage.html">ToolsPage</a></li><li><a href="WheatstonePage.html">WheatstonePage</a></li><li><a href="contentTemplate.html">contentTemplate</a></li><li><a href="modalTemplate.html">modalTemplate</a></li><li><a href="pageTemplate.html">pageTemplate</a></li></ul><h3>Global</h3><ul><li><a href="global.html#awaitVal">awaitVal</a></li><li><a href="global.html#checkJunctionLaw">checkJunctionLaw</a></li><li><a href="global.html#checkVoltageLoop">checkVoltageLoop</a></li><li><a href="global.html#circuitMapper">circuitMapper</a></li><li><a href="global.html#colors">colors</a></li><li><a href="global.html#conf">conf</a></li><li><a href="global.html#createAndShowStep0">createAndShowStep0</a></li><li><a href="global.html#createParamMap">createParamMap</a></li><li><a href="global.html#customFiles">customFiles</a></li><li><a href="global.html#generateTexts">generateTexts</a></li><li><a href="global.html#getAdditionCalculation">getAdditionCalculation</a></li><li><a href="global.html#getElementsAndRelationDescription">getElementsAndRelationDescription</a></li><li><a href="global.html#getElementsFromSvgContainer">getElementsFromSvgContainer</a></li><li><a href="global.html#getPromiseAndResolve">getPromiseAndResolve</a></li><li><a href="global.html#getReciprocalCalculation">getReciprocalCalculation</a></li><li><a href="global.html#hashObject">hashObject</a></li><li><a href="global.html#languageManager">languageManager</a></li><li><a href="global.html#main">main</a></li><li><a href="global.html#moreThanOneCircuitInSet">moreThanOneCircuitInSet</a></li><li><a href="global.html#nextKirchhoffCurrStep">nextKirchhoffCurrStep</a></li><li><a href="global.html#nextKirchhoffVoltStep">nextKirchhoffVoltStep</a></li><li><a href="global.html#nextSimplifierStep">nextSimplifierStep</a></li><li><a href="global.html#packageManager">packageManager</a></li><li><a href="global.html#pageHistory">pageHistory</a></li><li><a href="global.html#pageManager">pageManager</a></li><li><a href="global.html#participantName">participantName</a></li><li><a href="global.html#removeSourceFromElements">removeSourceFromElements</a></li><li><a href="global.html#requestResponse">requestResponse</a></li><li><a href="global.html#selectorBuilder">selectorBuilder</a></li><li><a href="global.html#serverFiles">serverFiles</a></li><li><a href="global.html#setupCalculationBtn">setupCalculationBtn</a></li><li><a href="global.html#setupCircuitContainer">setupCircuitContainer</a></li><li><a href="global.html#setupExplanationButtons">setupExplanationButtons</a></li><li><a href="global.html#setupSvgDivContainerAndData">setupSvgDivContainerAndData</a></li><li><a href="global.html#setupVoltageCurrentBtn">setupVoltageCurrentBtn</a></li><li><a href="global.html#showMessage">showMessage</a></li><li><a href="global.html#startTime">startTime</a></li><li><a href="global.html#state">state</a></li><li><a href="global.html#worker">worker</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Nov 27 2025 13:58:24 GMT+0100 (Mitteleuropäische Normalzeit)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

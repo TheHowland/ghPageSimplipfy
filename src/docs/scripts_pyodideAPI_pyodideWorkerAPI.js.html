@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: scripts/pyodideAPI/pyodideWorkerAPI.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: scripts/pyodideAPI/pyodideWorkerAPI.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>
+// #####################################################################################
+// ########################## Functions for API Calls ##################################
+// #####################################################################################
+/**
+ * A deferred object containing a Promise and its external resolve function.
+ *
+ * @template T
+ * @typedef {Object} Deferred
+ * @property {Promise&lt;T>} promise - The promise that can be externally resolved.
+ * @property {function((T|PromiseLike&lt;T>)): void} resolve - Function to resolve the promise.
+ */
+
+/**
+ * Creates a deferred object with a Promise and its resolve function.
+ *
+ * @template T
+ * @returns {Deferred&lt;T>}
+ */
+function getPromiseAndResolve() {
+    let resolve;
+    let promise = new Promise((res) => {
+        resolve = res;
+    });
+    return { promise, resolve };
+}
+
+// Use id to identify the message, just a counter
+let lastId = 1;
+function getId() {
+    return lastId++;
+}
+
+function getResolve(msg, resolve, event) {
+    // Filter the corresponding output, see pyodideWorker.js for return objects
+    // Useful to get the objects inside the events instead of an object
+    // await readFiles -> [f1, f2, ...] instead of {files: [f1, f2, ...]}
+    // With this we don't have to bother on the consumer side which call
+    // we made, but always can just get the expected output
+    try {
+        // ###################### Pyodide API ########################
+        // Only for functions which require a specific return value
+        if (msg.action === "readdir") {
+            resolve([event.data.status, event.data.files]);
+        } else if (msg.action === "pyimport") {
+            resolve(event.data.module);
+        } else if (msg.action === "readFile") {
+            resolve(event.data.file);
+        } else if (msg.action === "isFile"){
+          resolve(event.data.isFile)
+        } else if (msg.action === "runPython") {
+            resolve(event.data.result);
+        } else if (msg.action === "isValidCircuitFile") {
+            resolve([event.data.isValid, event.data.errorMsgs, event.data.warnMsgs]);
+        } else if (msg.action === "isValidCircuitString") {
+            resolve([event.data.isValid, event.data.errorMsgs, event.data.warnMsgs]);
+        } else if (msg.action === "forceDrawing") {
+            resolve([event.data.isValidSyntax, event.data.svgData, event.data.errMsgs, event.data.warnMsgs]);
+        } else if (msg.action === "getCircuitFiles") {
+            resolve(event.data.files);
+        }
+        // ###################### Simplifier API ########################
+        // Only for functions which require a specific return value
+        else if (msg.action === "createStep0") {
+            resolve(event.data.step0);
+        } else if (msg.action === "simplifyNCpts") {
+            resolve(event.data.simplifiedStep);
+        }
+        // ###################### Drawing Config API ###################
+        else if (msg.action === "isLocked") {
+            resolve(event.data.isLocked);
+        }
+        // ###################### Kirchhoff API ########################
+        // Only for functions which require a specific return value
+        else if (msg.action === "checkVoltageLoopRule") {
+            resolve([event.data.errorCode, event.data.eq]);
+        } else if (msg.action === "checkJunctionRule") {
+            resolve([event.data.errorCode, event.data.eqs]);
+        } else if (msg.action === "foundAllVoltEquations") {
+            resolve(event.data.foundAll);
+        } else if (msg.action === "foundAllEquations") {
+            resolve(event.data.foundAll);
+        } else if (msg.action === "equations") {
+            resolve(event.data.equations);
+        } else if (msg.action === "equationsURI") {
+            resolve(event.data.equationsURI);
+        }
+        // ###################### WheatstoneSolver API ###################
+        //  -
+        else if (msg.action === "equationIsValid") {
+            resolve(event.data.valid);
+        }
+        // ###################### Error handling #######################
+        else {
+            // Always filter out id
+            let {id, ...data} = event.data;
+            resolve(data);
+        }
+    } catch (error) {
+        console.trace(error)
+        console.error("Error in getResolve: ", error);
+        showMessage(error, "error", false);
+        pushErrorEventMatomo(errorActions.workerAPIError, error);
+    }
+}
+
+// Common response for pyodide backend, uses promises and resolves
+/** @returns {Promise} */
+function requestResponse(worker, msg) {
+    try {
+        const {promise, resolve} = getPromiseAndResolve();
+        const idWorker = getId();
+        worker.addEventListener("message", function listener(event) {
+            try {
+                if (event.data.status === "info") {
+                    console.log("WORKER INFO: ", event);
+                } else if (event.data.status === "error") {
+                    console.error("ERROR IN WORKER");
+                    console.error(event);
+                }
+                if (event.data?.id !== idWorker) {
+                    return; // Ignore messages that don't match our id
+                }
+                // This listener is done so remove it.
+                worker.removeEventListener("message", listener);
+                getResolve(msg, resolve, event);
+            } catch (error) {
+                console.trace(error)
+                console.error("Error in requestResponse: ", error);
+                showMessage(error, "error", false);
+                pushErrorEventMatomo(errorActions.workerAPIError, "Request Response Error: " + error);
+            }
+        });
+        worker.postMessage({id: idWorker, ...msg});
+        return promise;
+    } catch (error) {
+        console.trace(error)
+        console.error("Error in requestResponse: ", error);
+        showMessage(error, "error", false);
+        pushErrorEventMatomo(errorActions.workerAPIError, "Request Response Error: " + error);
+    }
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="AboutPage.html">AboutPage</a></li><li><a href="CheatSheetPage.html">CheatSheetPage</a></li><li><a href="CircuitSet.html">CircuitSet</a></li><li><a href="Content.html">Content</a></li><li><a href="ExtraLiveModal.html">ExtraLiveModal</a></li><li><a href="FirstPage.html">FirstPage</a></li><li><a href="FunctionsInterface.html">FunctionsInterface</a></li><li><a href="GameOverModal.html">GameOverModal</a></li><li><a href="KirchhoffPage.html">KirchhoffPage</a></li><li><a href="LandingPage.html">LandingPage</a></li><li><a href="LandingPageVisits.html">LandingPageVisits</a></li><li><a href="LoadingSomethingPage.html">LoadingSomethingPage</a></li><li><a href="LocalStorageWriter.html">LocalStorageWriter</a></li><li><a href="MagneticPage.html">MagneticPage</a></li><li><a href="Modal.html">Modal</a></li><li><a href="NavigationPage.html">NavigationPage</a></li><li><a href="Page.html">Page</a></li><li><a href="PageManager.html">PageManager</a></li><li><a href="SelectPage.html">SelectPage</a></li><li><a href="SelectorBuilder.html">SelectorBuilder</a></li><li><a href="SetLandingPage.html">SetLandingPage</a></li><li><a href="SettingsPage.html">SettingsPage</a></li><li><a href="SimplifierPage.html">SimplifierPage</a></li><li><a href="SimplifierSVG.html">SimplifierSVG</a></li><li><a href="SkipLandingModal.html">SkipLandingModal</a></li><li><a href="SliderValues.html">SliderValues</a></li><li><a href="StepwisePage.html">StepwisePage</a></li><li><a href="TimeVal.html">TimeVal</a></li><li><a href="ToolsPage.html">ToolsPage</a></li><li><a href="WheatstonePage.html">WheatstonePage</a></li><li><a href="contentTemplate.html">contentTemplate</a></li><li><a href="modalTemplate.html">modalTemplate</a></li><li><a href="pageTemplate.html">pageTemplate</a></li></ul><h3>Global</h3><ul><li><a href="global.html#awaitVal">awaitVal</a></li><li><a href="global.html#checkJunctionLaw">checkJunctionLaw</a></li><li><a href="global.html#checkVoltageLoop">checkVoltageLoop</a></li><li><a href="global.html#circuitMapper">circuitMapper</a></li><li><a href="global.html#colors">colors</a></li><li><a href="global.html#conf">conf</a></li><li><a href="global.html#createAndShowStep0">createAndShowStep0</a></li><li><a href="global.html#createParamMap">createParamMap</a></li><li><a href="global.html#customFiles">customFiles</a></li><li><a href="global.html#generateTexts">generateTexts</a></li><li><a href="global.html#getAdditionCalculation">getAdditionCalculation</a></li><li><a href="global.html#getElementsAndRelationDescription">getElementsAndRelationDescription</a></li><li><a href="global.html#getElementsFromSvgContainer">getElementsFromSvgContainer</a></li><li><a href="global.html#getPromiseAndResolve">getPromiseAndResolve</a></li><li><a href="global.html#getReciprocalCalculation">getReciprocalCalculation</a></li><li><a href="global.html#hashObject">hashObject</a></li><li><a href="global.html#languageManager">languageManager</a></li><li><a href="global.html#main">main</a></li><li><a href="global.html#moreThanOneCircuitInSet">moreThanOneCircuitInSet</a></li><li><a href="global.html#nextKirchhoffCurrStep">nextKirchhoffCurrStep</a></li><li><a href="global.html#nextKirchhoffVoltStep">nextKirchhoffVoltStep</a></li><li><a href="global.html#nextSimplifierStep">nextSimplifierStep</a></li><li><a href="global.html#packageManager">packageManager</a></li><li><a href="global.html#pageHistory">pageHistory</a></li><li><a href="global.html#pageManager">pageManager</a></li><li><a href="global.html#participantName">participantName</a></li><li><a href="global.html#removeSourceFromElements">removeSourceFromElements</a></li><li><a href="global.html#requestResponse">requestResponse</a></li><li><a href="global.html#selectorBuilder">selectorBuilder</a></li><li><a href="global.html#serverFiles">serverFiles</a></li><li><a href="global.html#setupCalculationBtn">setupCalculationBtn</a></li><li><a href="global.html#setupCircuitContainer">setupCircuitContainer</a></li><li><a href="global.html#setupExplanationButtons">setupExplanationButtons</a></li><li><a href="global.html#setupSvgDivContainerAndData">setupSvgDivContainerAndData</a></li><li><a href="global.html#setupVoltageCurrentBtn">setupVoltageCurrentBtn</a></li><li><a href="global.html#showMessage">showMessage</a></li><li><a href="global.html#startTime">startTime</a></li><li><a href="global.html#state">state</a></li><li><a href="global.html#worker">worker</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Nov 27 2025 13:58:24 GMT+0100 (Mitteleuropäische Normalzeit)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Class: modalTemplate</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Class: modalTemplate</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+        <h2><span class="attribs"><span class="type-signature"></span></span>modalTemplate<span class="signature">()</span><span class="type-signature"></span></h2>
+        
+            <div class="class-description">Template how to implement a Modal</div>
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+
+    
+    <h2>Constructor</h2>
+    
+
+    
+    <h4 class="name" id="modalTemplate"><span class="type-signature"></span>new modalTemplate<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_template_modalTemplate.js.html">pages/template/modalTemplate.js</a>, <a href="pages_template_modalTemplate.js.html#line5">line 5</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+    </div>
+
+    
+        <h3 class="subsection-title">Extends</h3>
+
+        
+
+
+    <ul>
+        <li><a href="Modal.html">Modal</a></li>
+    </ul>
+
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Members</h3>
+
+        
+            
+<h4 class="name" id="idLangMap"><span class="type-signature"></span>idLangMap<span class="type-signature"> :Map.&lt;string, function()></span></h4>
+
+
+
+
+<div class="description">
+    string is an id used for an element in the dom that displays a language string. Thelanguage string is retrieved dynamically from the <a href="LanguageManager.html">LanguageManager</a> and put as innerHTML of the elementif Content.updateLang is called
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Map.&lt;string, function()></span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#idLangMap">Modal#idLangMap</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line15">line 15</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="mainID"><span class="type-signature"></span>mainID<span class="type-signature"> :string</span></h4>
+
+
+
+
+<div class="description">
+    the id of the element in the dom that holds this content
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">string</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#mainID">Modal#mainID</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line20">line 20</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="addEventListeners"><span class="type-signature"></span>addEventListeners<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    adds event listeners to elements if necessary
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#addEventListeners">Modal#addEventListeners</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line53">line 53</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="afterPyodideLoaded"><span class="type-signature">(abstract) </span>afterPyodideLoaded<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Executes code that depends on Pyodide fully loaded.Is called after Pyodide is ready and makes changes to the element created withthis.setup() that can only be active or made after Pyodide is loaded. Is called by <a href="PageManager.html">PageManager</a> as soon asPyodide is ready.
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#afterPyodideLoaded">Modal#afterPyodideLoaded</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_functionsInterface.js.html">pages/functionsInterface.js</a>, <a href="pages_functionsInterface.js.html#line51">line 51</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="createStartBtn"><span class="type-signature"></span>createStartBtn<span class="signature">(id)</span><span class="type-signature"> &rarr; {HTMLButtonElement}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    generate a start button that can display the loading progress of Pyodide
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>id</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">id of the element in the dom</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#createStartBtn">Modal#createStartBtn</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line87">line 87</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">HTMLButtonElement</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="setup"><span class="type-signature"></span>setup<span class="signature">()</span><span class="type-signature"> &rarr; {Element|DocumentFragment}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    create the element that is added to the dom, if nothing is added to the dom return a DocumentFragment
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#setup">Modal#setup</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_functionsInterface.js.html">pages/functionsInterface.js</a>, <a href="pages_functionsInterface.js.html#line16">line 16</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Element</span>
+|
+
+<span class="param-type">DocumentFragment</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="setupEasterEggs"><span class="type-signature">(abstract) </span>setupEasterEggs<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Is called after the Page is usable by PageManager and is the set-up of funny functionality but not necessaryfor function of page.
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#setupEasterEggs">Modal#setupEasterEggs</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_functionsInterface.js.html">pages/functionsInterface.js</a>, <a href="pages_functionsInterface.js.html#line60">line 60</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="showStartBtnEnabled"><span class="type-signature"></span>showStartBtnEnabled<span class="signature">(startBtn)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    removes the containers added with Content.showStartBtnProgressBar and activates the button
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>startBtn</code></td>
+            
+
+            <td class="type">
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#showStartBtnEnabled">Modal#showStartBtnEnabled</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line76">line 76</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="showStartBtnProgressBar"><span class="type-signature"></span>showStartBtnProgressBar<span class="signature">(startBtn)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    adds the innerHTML to an HTML element that indicate the loading progress of Pyodide
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>startBtn</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">HTMLButtonElement</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#showStartBtnProgressBar">Modal#showStartBtnProgressBar</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line65">line 65</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="updateColor"><span class="type-signature"></span>updateColor<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    updates the color of elements, text or headings if necessary
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#updateColor">Modal#updateColor</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line46">line 46</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="updateLang"><span class="type-signature"></span>updateLang<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    iterates over each id specified in Content.idLangMap and reassigns the current language string to theinnerHTML of the element retrieved from the dom with document.getElementById(id)
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="Modal.html#updateLang">Modal#updateLang</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="pages_content.js.html">pages/content.js</a>, <a href="pages_content.js.html#line36">line 36</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="AboutPage.html">AboutPage</a></li><li><a href="CheatSheetPage.html">CheatSheetPage</a></li><li><a href="CircuitSet.html">CircuitSet</a></li><li><a href="Content.html">Content</a></li><li><a href="ExtraLiveModal.html">ExtraLiveModal</a></li><li><a href="FirstPage.html">FirstPage</a></li><li><a href="FunctionsInterface.html">FunctionsInterface</a></li><li><a href="GameOverModal.html">GameOverModal</a></li><li><a href="KirchhoffPage.html">KirchhoffPage</a></li><li><a href="LandingPage.html">LandingPage</a></li><li><a href="LandingPageVisits.html">LandingPageVisits</a></li><li><a href="LoadingSomethingPage.html">LoadingSomethingPage</a></li><li><a href="LocalStorageWriter.html">LocalStorageWriter</a></li><li><a href="MagneticPage.html">MagneticPage</a></li><li><a href="Modal.html">Modal</a></li><li><a href="NavigationPage.html">NavigationPage</a></li><li><a href="Page.html">Page</a></li><li><a href="PageManager.html">PageManager</a></li><li><a href="SelectPage.html">SelectPage</a></li><li><a href="SelectorBuilder.html">SelectorBuilder</a></li><li><a href="SetLandingPage.html">SetLandingPage</a></li><li><a href="SettingsPage.html">SettingsPage</a></li><li><a href="SimplifierPage.html">SimplifierPage</a></li><li><a href="SimplifierSVG.html">SimplifierSVG</a></li><li><a href="SkipLandingModal.html">SkipLandingModal</a></li><li><a href="SliderValues.html">SliderValues</a></li><li><a href="StepwisePage.html">StepwisePage</a></li><li><a href="TimeVal.html">TimeVal</a></li><li><a href="ToolsPage.html">ToolsPage</a></li><li><a href="WheatstonePage.html">WheatstonePage</a></li><li><a href="contentTemplate.html">contentTemplate</a></li><li><a href="modalTemplate.html">modalTemplate</a></li><li><a href="pageTemplate.html">pageTemplate</a></li></ul><h3>Global</h3><ul><li><a href="global.html#awaitVal">awaitVal</a></li><li><a href="global.html#checkJunctionLaw">checkJunctionLaw</a></li><li><a href="global.html#checkVoltageLoop">checkVoltageLoop</a></li><li><a href="global.html#circuitMapper">circuitMapper</a></li><li><a href="global.html#colors">colors</a></li><li><a href="global.html#conf">conf</a></li><li><a href="global.html#createAndShowStep0">createAndShowStep0</a></li><li><a href="global.html#createParamMap">createParamMap</a></li><li><a href="global.html#customFiles">customFiles</a></li><li><a href="global.html#generateTexts">generateTexts</a></li><li><a href="global.html#getAdditionCalculation">getAdditionCalculation</a></li><li><a href="global.html#getElementsAndRelationDescription">getElementsAndRelationDescription</a></li><li><a href="global.html#getElementsFromSvgContainer">getElementsFromSvgContainer</a></li><li><a href="global.html#getPromiseAndResolve">getPromiseAndResolve</a></li><li><a href="global.html#getReciprocalCalculation">getReciprocalCalculation</a></li><li><a href="global.html#hashObject">hashObject</a></li><li><a href="global.html#languageManager">languageManager</a></li><li><a href="global.html#main">main</a></li><li><a href="global.html#moreThanOneCircuitInSet">moreThanOneCircuitInSet</a></li><li><a href="global.html#nextKirchhoffCurrStep">nextKirchhoffCurrStep</a></li><li><a href="global.html#nextKirchhoffVoltStep">nextKirchhoffVoltStep</a></li><li><a href="global.html#nextSimplifierStep">nextSimplifierStep</a></li><li><a href="global.html#packageManager">packageManager</a></li><li><a href="global.html#pageHistory">pageHistory</a></li><li><a href="global.html#pageManager">pageManager</a></li><li><a href="global.html#participantName">participantName</a></li><li><a href="global.html#removeSourceFromElements">removeSourceFromElements</a></li><li><a href="global.html#requestResponse">requestResponse</a></li><li><a href="global.html#selectorBuilder">selectorBuilder</a></li><li><a href="global.html#serverFiles">serverFiles</a></li><li><a href="global.html#setupCalculationBtn">setupCalculationBtn</a></li><li><a href="global.html#setupCircuitContainer">setupCircuitContainer</a></li><li><a href="global.html#setupExplanationButtons">setupExplanationButtons</a></li><li><a href="global.html#setupSvgDivContainerAndData">setupSvgDivContainerAndData</a></li><li><a href="global.html#setupVoltageCurrentBtn">setupVoltageCurrentBtn</a></li><li><a href="global.html#showMessage">showMessage</a></li><li><a href="global.html#startTime">startTime</a></li><li><a href="global.html#state">state</a></li><li><a href="global.html#worker">worker</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Nov 27 2025 13:58:24 GMT+0100 (Mitteleuropäische Normalzeit)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

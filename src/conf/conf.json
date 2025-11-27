@@ -1,0 +1,12 @@
+{
+  "pyodide.paths.workingDir": "/home/pyodide",
+  "pyodide.names.solutions": "Solutions",
+  "server.names.circuits": "Circuits.zip",
+  "server.names.packages": "Packages",
+  "server.names.simplipfyAPI": "simplipfyAPI.py",
+  "tools.customCircuits.names.dir": "localUserCircuits",
+  "tools.svgGen.names.dir": "localUserSVGs",
+  "tools.svgScan.paths.dir": "",
+  "tools.svgScan.names.file": "scannedNetlist.txt",
+  "page.values.timeout": 20e3
+}

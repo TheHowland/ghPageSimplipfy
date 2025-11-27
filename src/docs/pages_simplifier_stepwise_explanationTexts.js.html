@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: pages/simplifier/stepwise/explanationTexts.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: pages/simplifier/stepwise/explanationTexts.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>
+/*
+// TODO !!
+- berechnen des stroms für Rs2 raus, das haben wir im unteren bild schon gemacht
+   (geht das immer, in ruhe anschauen ob mans wirklich streichen kann???)
+- auch bei RLC usw diesen block rausstreichen
+ */
+
+
+
+// Generates a paragraph describing the resistance simplification step
+function generateTextForZ(stepObject) {
+    let relation = stepObject.componentsRelation;
+    /** @type {HTMLParagraphElement} */
+    const paragraphElement = document.createElement('p');
+    paragraphElement.classList.add("explText");
+    const firstPart = getElementsAndRelationDescription(stepObject);
+
+    // Calculation descriptions are swapped for R/L and C
+    if (state.step0Data.componentTypes === "R" || state.step0Data.componentTypes === "L") {
+        if (relation === "series") {
+            paragraphElement.innerHTML = firstPart + getAdditionCalculation(stepObject)
+        } else if (relation === "parallel") {
+            paragraphElement.innerHTML = firstPart + getReciprocalCalculation(stepObject)
+        }
+    } else if (state.step0Data.componentTypes === "C") {
+        if (relation === "parallel") {
+            paragraphElement.innerHTML = firstPart + getAdditionCalculation(stepObject);
+        } else if (relation === "series") {
+            paragraphElement.innerHTML = firstPart + getReciprocalCalculation(stepObject);
+        }
+    } else if (state.step0Data.componentTypes === "RLC") {
+        // This can still be R, L, C, RC, RL, LC, RLC, needs to be checked
+        if (relation === "series") {
+            paragraphElement.innerHTML = firstPart + getComplexSeriesCalculation(stepObject)
+        } else if (relation === "parallel") {
+            paragraphElement.innerHTML = firstPart + getComplexParallelCalculation(stepObject)
+        }
+    } else {
+        console.log("No component type found: ", state.step0Data.componentTypes);
+    }
+    return paragraphElement;
+}
+
+function getComplexSeriesCalculation(stepObject) {
+    let cptTypes = stepObject.getComponentTypes();
+    if (["R", "L"].includes(cptTypes)) return getAdditionCalculation(stepObject);
+    if (["C"].includes(cptTypes)) return getReciprocalCalculation(stepObject);
+    if (["Z", "RC", "RL", "LC", "RLC"].includes(cptTypes)) return getComplexAdditionCalculation(stepObject);
+    return languageManager.currentLang.simplifier.missingExplanation;
+}
+
+function getComplexParallelCalculation(stepObject) {
+    let cptTypes = stepObject.getComponentTypes();
+    if (["R", "L"].includes(cptTypes)) return getReciprocalCalculation(stepObject);
+    if (["C"].includes(cptTypes)) return getAdditionCalculation(stepObject);
+    if (["Z", "RC", "RL", "LC", "RLC"].includes(cptTypes)) return getComplexReciprocalCalculation(stepObject);
+    return languageManager.currentLang.simplifier.missingExplanation;
+}
+
+function getLorCtoZExplanations(stepObject) {
+    let str = "";
+    for (let component of stepObject.components) {
+        if (component.Z.name.includes("C")) {
+            str += `${languageManager.currentLang.simplifier.complexImpedanceHeading} \\(\\underline{Z_{${component.Z.name}}}\\)&lt;br>`;
+            str += `$$\\underline{Z_{${component.Z.name}}} = \\frac{-j}{2\\pi f ${component.Z.name}}$$`;
+            str += `$$\\underline{Z_{${component.Z.name}}} = ${component.Z.cpxVal}$$&lt;br>`;
+        }
+        if (component.Z.name.includes("L")) {
+            str += `${languageManager.currentLang.simplifier.complexImpedanceHeading} \\(\\underline{Z_{${component.Z.name}}}\\)&lt;br>`;
+            str += `$$\\underline{Z_{${component.Z.name}}} = j \\cdot 2\\pi f ${component.Z.name}$$`;
+            str += `$$\\underline{Z_{${component.Z.name}}} = ${component.Z.cpxVal}$$&lt;br>`;
+        }
+    }
+    return str;
+}
+
+function getComplexAdditionCalculation(stepObject) {
+    let str = "";
+    str += "&lt;br>&lt;br>";
+
+    // Generate Zl or Zc explanations
+    str += getLorCtoZExplanations(stepObject);
+
+    // Add all Z
+    str += `${languageManager.currentLang.simplifier.complexImpedanceHeading} \\(${stepObject.simplifiedTo.Z.name}\\)&lt;br>`;
+    str += `$$\\underline{${stepObject.simplifiedTo.Z.name}} = `;
+    for (let component of stepObject.components) {
+        if (component.Z.name.includes("Z")) {
+            str += `\\underline{${component.Z.name}} + `;
+        } else {
+            str += `\\underline{Z_{${component.Z.name}}} + `;
+        }
+    }
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+
+    str += `$$\\underline{${stepObject.simplifiedTo.Z.name}} = `;
+    for (let component of stepObject.components) {
+        str += `${component.Z.cpxVal} + `;
+    }
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+    // Carthesian
+    str += `$$\\underline{${stepObject.simplifiedTo.Z.name}} = ${stepObject.simplifiedTo.Z.cpxVal}$$`;
+    // At this point we know we simplify to a complex impedance, if however we find that simplifiedTo.Z.name
+    // contains either L or C, we know that we can calculate the complex value back to L or C
+    if (stepObject.simplifiedTo.Z.name.includes("L")) {
+        str += `${languageManager.currentLang.simplifier.onlyImaginaryPart}\\(${stepObject.simplifiedTo.Z.name}\\)`;
+        str += `$$(${stepObject.simplifiedTo.Z.name} = \\frac{\\underline{${stepObject.simplifiedTo.Z.name}}}{j2\\pi f} = ${stepObject.simplifiedTo.Z.val})$$&lt;br>`;
+    }
+    if (stepObject.simplifiedTo.Z.name.includes("C")) {
+        str += `${languageManager.currentLang.simplifier.onlyImaginaryPart}\\(${stepObject.simplifiedTo.Z.name}\\)`;
+        str += `$$(${stepObject.simplifiedTo.Z.name} = \\frac{-j}{2\\pi f \\underline{${stepObject.simplifiedTo.Z.name}}} = ${stepObject.simplifiedTo.Z.val})$$&lt;br>`;
+    }
+
+
+    // Absolute value
+    str += `$$|\\underline{${stepObject.simplifiedTo.Z.name}}| = \\sqrt{(${stepObject.simplifiedTo.Z.re}\\Omega)^2 + (${stepObject.simplifiedTo.Z.im}\\Omega)^2} $$`;
+    str += `$$|\\underline{${stepObject.simplifiedTo.Z.name}}| = ${stepObject.simplifiedTo.Z.impedance}$$`;
+    // Phase
+    str += `$$\\varphi = \\arctan(\\frac{${stepObject.simplifiedTo.Z.im}}{${stepObject.simplifiedTo.Z.re}}) = ${stepObject.simplifiedTo.Z.phase}$$`;
+    // Polar
+    str += `$$\\underline{${stepObject.simplifiedTo.Z.name}} = ${toPolar(stepObject.simplifiedTo.Z.impedance, stepObject.simplifiedTo.Z.phase)}$$`;
+
+    return str;
+}
+
+function getComplexReciprocalCalculation(stepObject) {
+    let str = "";
+    str += "&lt;br>&lt;br>";
+
+    // Generate Zl or Zc explanations
+    str += getLorCtoZExplanations(stepObject);
+
+    // Add all Z
+    str += `${languageManager.currentLang.simplifier.complexImpedanceHeading} \\(${stepObject.simplifiedTo.Z.name}\\)&lt;br>`;
+    str += `$$\\frac{1}{${stepObject.simplifiedTo.Z.name}} = `;
+    for (let component of stepObject.components) {
+        if (component.Z.name.includes("Z")) {
+            str += `\\frac{1}{${component.Z.name}} + `;
+        } else {
+            str += `\\frac{1}{Z_{${component.Z.name}}} + `;
+        }
+    }
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+
+    str += `$$\\frac{1}{${stepObject.simplifiedTo.Z.name}} = `;
+    for (let component of stepObject.components) {
+        str += `\\frac{1}{${component.Z.cpxVal}} + `;
+    }
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+    // Carthesian
+    str += `$$\\underline{${stepObject.simplifiedTo.Z.name}} = ${stepObject.simplifiedTo.Z.cpxVal}$$`;
+    // At this point we know we simplify to a complex impedance, if however we find that simplifiedTo.Z.name
+    // contains either L or C, we know that we can calculate the complex value back to L or C
+    if (stepObject.simplifiedTo.Z.name.includes("L")) {
+        str += `${languageManager.currentLang.simplifier.onlyImaginaryPart}${stepObject.simplifiedTo.Z.name}`;
+        str += `$$(${stepObject.simplifiedTo.Z.name} = \\frac{\\underline{${stepObject.simplifiedTo.Z.name}}}{j2\\pi f} = ${stepObject.simplifiedTo.Z.val})$$&lt;br>`;
+    }
+    if (stepObject.simplifiedTo.Z.name.includes("C")) {
+        str += `${languageManager.currentLang.simplifier.onlyImaginaryPart}${stepObject.simplifiedTo.Z.name}`;
+        str += `$$(${stepObject.simplifiedTo.Z.name} = \\frac{-j}{2\\pi f \\underline{${stepObject.simplifiedTo.Z.name}}} = ${stepObject.simplifiedTo.Z.val})$$&lt;br>`;
+    }
+
+    // Absolute value
+    str += `$$|\\underline{${stepObject.simplifiedTo.Z.name}}| = \\sqrt{(${stepObject.simplifiedTo.Z.re}\\Omega)^2 + (${stepObject.simplifiedTo.Z.im}\\Omega)^2} $$`;
+    str += `$$|\\underline{${stepObject.simplifiedTo.Z.name}}| = ${stepObject.simplifiedTo.Z.impedance}$$`;
+    // Phase
+    str += `$$\\varphi = \\arctan(\\frac{${stepObject.simplifiedTo.Z.im}}{${stepObject.simplifiedTo.Z.re}}) = ${stepObject.simplifiedTo.Z.phase}$$`;
+    // Polar
+    str += `$$\\underline{${stepObject.simplifiedTo.Z.name}} = ${toPolar(stepObject.simplifiedTo.Z.impedance, stepObject.simplifiedTo.Z.phase)}$$`;
+
+    return str;
+}
+
+function generateTextForVoltageCurrent(stepObject) {
+    let relation = stepObject.componentsRelation;
+    /** @type {HTMLParagraphElement} */
+    const text = document.createElement('p');
+    text.classList.add("explText");
+
+    if (relation === "series") {
+        text.innerHTML = getSeriesVCDescription(stepObject);
+    } else if (relation === "parallel") {
+        text.innerHTML = getParallelVCDescription(stepObject);
+    } else {
+        text.innerHTML = languageManager.currentLang.simplifier.relationTextNoRelation;
+    }
+    return text;
+}
+
+function getTotalCurrent(stepObject) {
+    let str = "";
+    let sfx = languageManager.currentLang.simplifier.totalSuffix;
+    if ([window.definitions.selectorIDs.capacitor,
+        window.definitions.selectorIDs.inductor,
+        window.definitions.selectorIDs.mixed].includes(state.currentCircuitMap.selectorGroup)) {
+        sfx += "," + languageManager.currentLang.simplifier.effectiveSuffix;
+    }
+    let lastComponentType = stepObject.simplifiedTo.Z.name[0]; // R, L, C, Z
+
+    str += `${languageManager.currentLang.simplifier.currentCalcHeading} \\(${stepObject.simplifiedTo.Z.name}\\)&lt;br>`;
+
+    if (lastComponentType === "Z" || lastComponentType === "R") {
+        str += `$$I_{${sfx}} = \\frac{${languageManager.currentLang.simplifier.voltageSymbol}_{${sfx}}}{${lastComponentType}_{${sfx}}}$$`;
+        str += `$$I_{${sfx}} = ${stepObject.simplifiedTo.I.name} = \\frac{${languageManager.currentLang.simplifier.voltageSymbol}_{${sfx}}}{${stepObject.simplifiedTo.Z.name}}$$`
+    } else {
+        str += `$$I_{${sfx}} = \\frac{${languageManager.currentLang.simplifier.voltageSymbol}_{${sfx}}}{Z_{${sfx}}}$$`;
+        str += `$$I_{${sfx}} = ${stepObject.simplifiedTo.I.name} = \\frac{${languageManager.currentLang.simplifier.voltageSymbol}_{${sfx}}}{Z_{${stepObject.simplifiedTo.Z.name}}}$$`
+    }
+    if (currentCircuitIsSymbolic()) {
+        str += `$$I_{${sfx}} = ${renameVSrc(stepObject.simplifiedTo.I.val)}$$`;
+    } else {
+        str += `$$I_{${sfx}} = \\frac{${stepObject.simplifiedTo.U.val}}{${stepObject.simplifiedTo.Z.impedance}}$$`;
+        str += `$$I_{${sfx}} = ${stepObject.simplifiedTo.I.val}$$`;
+    }
+    return str;
+}
+
+function getComplexTotalCurrent(stepObject) {
+    let str = "";
+    let sfx = languageManager.currentLang.simplifier.totalSuffix;
+    if ([window.definitions.selectorIDs.capacitor, window.definitions.selectorIDs.inductor, window.definitions.selectorIDs.mixed].includes(state.currentCircuitMap.selectorGroup)) {
+        sfx += "," + languageManager.currentLang.simplifier.effectiveSuffix;
+    }
+
+    str += `${languageManager.currentLang.simplifier.currentCalcHeading} \\(${stepObject.simplifiedTo.Z.name}\\)&lt;br>`;
+    if (stepObject.simplifiedTo.Z.name.includes("Z")) {
+        str += `$$\\underline{I_{${sfx}}} = \\underline{${stepObject.simplifiedTo.I.name}} = \\frac{\\underline{${languageManager.currentLang.simplifier.voltageSymbol}_{${sfx}}}}{\\underline{${stepObject.simplifiedTo.Z.name}}}$$`
+    } else {
+        str += `$$\\underline{I_{${sfx}}} = \\frac{\\underline{${languageManager.currentLang.simplifier.voltageSymbol}_{${sfx}}}}{\\underline{Z_{${stepObject.simplifiedTo.Z.name}}}}$$`
+    }
+
+    str += `$$\\underline{I_{${sfx}}} = \\frac{${stepObject.simplifiedTo.U.val}}{${toPolar(stepObject.simplifiedTo.Z.impedance, stepObject.simplifiedTo.Z.phase)}}$$`;
+    str += `$$\\underline{I_{${sfx}}} = ${toPolar(stepObject.simplifiedTo.I.val, stepObject.simplifiedTo.I.phase)}$$`;
+    return str;
+}
+
+
+function generateTextForTotalCurrent(stepObject) {
+    if (state.step0Data.componentTypes === "RLC") {
+        return getComplexTotalCurrent(stepObject);
+    } else {
+        return getTotalCurrent(stepObject);
+    }
+}
+
+function getRelationText(stepObject) {
+    let relationText = "";
+    if (stepObject.componentsRelation === "parallel") {
+        relationText = languageManager.currentLang.simplifier.relationTextParallel;
+    } else if (stepObject.componentsRelation === "series") {
+        relationText = languageManager.currentLang.simplifier.relationTextSeries;
+    } else if (stepObject.componentsRelation === null) {
+        relationText = languageManager.currentLang.simplifier.relationTextNoRelation;
+    } else {
+        console.log("No components relation found: ", stepObject.componentsRelation);
+    }
+    return relationText;
+}
+
+/** @returns {sting} */
+function getElementsAndRelationDescription(stepObject) {
+    let relationText = getRelationText(stepObject);
+    let str = `${languageManager.currentLang.simplifier.theElements}&lt;br>`;
+    stepObject.components.forEach((component) => {str+= `\\(${component.Z.name}\\) `;});
+    str += `&lt;br>${languageManager.currentLang.simplifier.areSimplifiedTo} \\(${stepObject.simplifiedTo.Z.name}\\)&lt;br>&lt;br>`;
+    stepObject.components.forEach((component) => {str+= `\\(${component.Z.name}\\)&amp;nbsp= \\(${stepObject.getZVal(component)}\\)&lt;br>`;});
+    str += `&lt;br>${relationText}&lt;br>`;
+    return str;
+}
+
+/** @returns {string} */
+function getReciprocalCalculation(stepObject) {
+    // creates 1/X = 1/X1 + 1/X2
+    // Use block MJ ('$$') to make sure formulas are horizontally scrollable if too long
+
+    if (currentCircuitIsSymbolic()) {
+        return `$$${stepObject.simplifiedTo.Z.name} = ${stepObject.getZVal(stepObject.simplifiedTo)}$$`;
+    }
+
+    let str = "";
+    str += `$$\\frac{1}{${stepObject.simplifiedTo.Z.name}} = `;
+    stepObject.components.forEach((component) => {str+= `\\frac{1}{${component.Z.name}} + `});
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+    str += `$$\\frac{1}{${stepObject.simplifiedTo.Z.name}} = `;
+    stepObject.components.forEach((component) => {str+= `\\frac{1}{${stepObject.getZVal(component)}} + `});
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+    str += `$$\\frac{1}{${stepObject.simplifiedTo.Z.name}} = \\frac{1}{${stepObject.getZVal(stepObject.simplifiedTo)}}$$ &lt;br>`;
+    // No need for '$$', inline is ok
+    str += `\\(${stepObject.simplifiedTo.Z.name} = ${stepObject.getZVal(stepObject.simplifiedTo)}\\) &lt;br>`;
+    return str;
+}
+
+/** @returns {string} */
+function getAdditionCalculation(stepObject) {
+    // creates X = X1 + X2
+    // Use block MJ ('$$') to make sure formulas are horizontally scrollable if too long
+
+    if (currentCircuitIsSymbolic()) {
+        return `$$${stepObject.simplifiedTo.Z.name} = ${stepObject.getZVal(stepObject.simplifiedTo)}$$`;
+    }
+
+    let str = "";
+    str += `$$${stepObject.simplifiedTo.Z.name} = `;
+    stepObject.components.forEach((component) => {str+= `${component.Z.name} + `});
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+    str += `$$${stepObject.simplifiedTo.Z.name} = `;
+    stepObject.components.forEach((component) => {str+= `${stepObject.getZVal(component)} + `});
+    str = str.slice(0, -3);  // remove last +
+    str += `$$`;
+    // No need for '$$', inline is ok
+    str += `\\(${stepObject.simplifiedTo.Z.name} = ${stepObject.getZVal(stepObject.simplifiedTo)}\\) &lt;br>`;
+    return str;
+}
+
+function renameVSrc(val) {
+    let newVal;
+    let replaceVal = `${languageManager.currentLang.simplifier.voltageSymbol}_{${languageManager.currentLang.simplifier.totalSuffix}}`;
+    if (val.includes("V_{1}")) {
+        newVal = val.replaceAll("V_{1}", replaceVal);
+    } else {
+        newVal = val;
+    }
+    return newVal;
+}
+
+function getSymbolicSeriesVCDescription(stepObject) {
+    let str = "";
+    str += `${languageManager.currentLang.simplifier.relationTextSeries}.&lt;br>`;
+    str += `${languageManager.currentLang.simplifier.currentStaysTheSame}.&lt;br>`;
+    str += `$$${stepObject.simplifiedTo.I.name} = `;
+    stepObject.components.forEach((component) => {
+        str += `${component.I.name} = `
+    });
+    str = str.slice(0, -3);  // remove last =
+    str += `$$`;
+    str += `$$= ${renameVSrc(stepObject.simplifiedTo.I.val)}$$`;
+    // Voltage split
+    str += `&lt;br>${languageManager.currentLang.simplifier.voltageSplits}.&lt;br>`;
+    stepObject.components.forEach((component) => {
+        str += `$$${component.U.name} = ?$$`;
+    });
+    str += `&lt;br>`;
+    // Voltage calculation
+    stepObject.components.forEach((component) => {
+        if (stepObject.simplifiedTo.Z.name.includes("R") || stepObject.simplifiedTo.Z.name.includes("Z")) {
+            str += `$$${component.U.name} = ${component.Z.name} \\cdot  ${component.I.name}$$`;
+        } else {
+            str += `$$${component.U.name} = X_{${component.Z.name}} \\cdot  ${component.I.name}$$`;
+        }
+        let value = component.Z.impedance;
+        if (component.Z.impedance.includes("+")) {
+            value = `(${component.Z.impedance})`;  // parentheses for combined values
+        }
+        str += `$$= ${value} \\cdot ${renameVSrc(stepObject.simplifiedTo.I.val)}$$`;  // use simplifiedTo val to make it more explanatory in symbolic circuits
+        str += `$$= ${renameVSrc(component.U.val)}$$&lt;br>`;
+    });
+    return str;
+}
+
+function getSymbolicParallelVCDescription(stepObject) {
+    let str = "";
+    str += `${languageManager.currentLang.simplifier.relationTextParallel}.&lt;br>`;
+    str += `${languageManager.currentLang.simplifier.voltageStaysTheSame}.&lt;br>`;
+    str += `$$${stepObject.simplifiedTo.U.name} = `;
+    stepObject.components.forEach((component) => {str+= `${component.U.name} = `});
+    str = str.slice(0, -3);  // remove last =
+    str += `$$`;
+    str += `$$= ${renameVSrc(stepObject.simplifiedTo.U.val)}$$`;
+    // Current split
+    str += `&lt;br>${languageManager.currentLang.simplifier.currentSplits}.&lt;br>`;
+    stepObject.components.forEach((component) => {
+        str += `$$${component.I.name} = ?$$`;
+    });
+    str += `&lt;br>`;
+    // Current calculation
+    stepObject.components.forEach((component) => {
+        let renamedU = renameVSrc(component.U.val);
+        if (stepObject.simplifiedTo.Z.name.includes("R") || stepObject.simplifiedTo.Z.name.includes("Z")) {
+            str += `$$${component.I.name} = \\frac{${renamedU}}{${component.Z.name}}$$`;
+        } else {
+            str += `$$${component.I.name} = \\frac{${renamedU}}{X_{${component.Z.name}}}$$`;
+        }
+        str += `$$= ${renameVSrc(component.I.val)}$$&lt;br>`;
+    });
+    return str;
+}
+
+function getNonSymbolicSeriesVCDescription(stepObject) {
+    if (state.step0Data.componentTypes === "RLC") {
+        return getComplexNonSymbolicSeriesVC(stepObject);
+    } else {
+        return getNonSymbolicSeriesVC(stepObject);
+    }
+}
+
+function getNonSymbolicParallelVCDescription(stepObject) {
+    if (state.step0Data.componentTypes === "RLC") {
+        return getComplexNonSymbolicParallelVC(stepObject);
+    } else {
+        return getNonSymbolicParallelVC(stepObject);
+    }
+}
+
+function toPolar(A, P) {
+    if (P[0] === "-") {
+        return `${A} \\cdot e^{j\\cdot(${P})}`;
+    } else {
+        return `${A} \\cdot e^{j\\cdot${P}}`;
+    }
+}
+function getComplexNonSymbolicParallelVC(stepObject) {
+    let str = "";
+    let SimplifiedZinPolar = toPolar(stepObject.simplifiedTo.Z.impedance, stepObject.simplifiedTo.Z.phase);
+    let SimplifiedIinPolar = toPolar(stepObject.simplifiedTo.I.val, stepObject.simplifiedTo.I.phase);
+    let SimplifiedUinPolar = toPolar(stepObject.simplifiedTo.U.val, stepObject.simplifiedTo.U.phase);
+
+    str += `${languageManager.currentLang.simplifier.relationTextParallel}.&lt;br>`;
+    str += `${languageManager.currentLang.simplifier.voltageStaysTheSame}.&lt;br>`;
+    str += `$$\\underline{${stepObject.simplifiedTo.U.name}} = `;
+    stepObject.components.forEach((component) => {
+        str += `\\underline{${component.U.name}} = `
+    });
+    str = str.slice(0, -3);  // remove last =
+    str += `$$`;
+    str += `$$= ${SimplifiedUinPolar}$$`;
+    // Voltage split
+    str += `&lt;br>${languageManager.currentLang.simplifier.currentSplits}.&lt;br>`;
+    stepObject.components.forEach((component) => {
+        str += `$$\\underline{${component.I.name}} = ?$$`;
+    });
+    str += `&lt;br>`;
+    // Current calculation
+    stepObject.components.forEach((cpt) => {
+        if (cpt.Z.name.includes("Z")) {
+            str += `$$\\underline{${cpt.I.name}} = \\frac{\\underline{${cpt.U.name}}}{\\underline{${cpt.Z.name}}}$$`;
+        } else {
+            str += `$$\\underline{${cpt.I.name}} = \\frac{\\underline{${cpt.U.name}}}{\\underline{Z_{${cpt.Z.name}}}}$$`;
+        }
+        str += `$$= \\frac{${SimplifiedUinPolar}}{${toPolar(cpt.Z.impedance, cpt.Z.phase)}}$$`;
+        str += `$$= ${toPolar(cpt.I.val, cpt.I.phase)}$$&lt;br>`;
+    });
+    return str;
+}
+
+
+
+function getComplexNonSymbolicSeriesVC(stepObject) {
+    let str = "";
+    let SimplifiedZinPolar = toPolar(stepObject.simplifiedTo.Z.impedance, stepObject.simplifiedTo.Z.phase);
+    let SimplifiedIinPolar = toPolar(stepObject.simplifiedTo.I.val, stepObject.simplifiedTo.I.phase);
+    let SimplifiedUinPolar = toPolar(stepObject.simplifiedTo.U.val, stepObject.simplifiedTo.U.phase);
+
+    str += `${languageManager.currentLang.simplifier.relationTextSeries}.&lt;br>`;
+    str += `${languageManager.currentLang.simplifier.currentStaysTheSame}.&lt;br>`;
+    str += `$$\\underline{${stepObject.simplifiedTo.I.name}} = `;
+    stepObject.components.forEach((component) => {
+        str += `\\underline{${component.I.name}} = `
+    });
+    str = str.slice(0, -3);  // remove last =
+    str += `$$`;
+    str += `$$= ${SimplifiedIinPolar}$$`;
+    // Voltage split
+    str += `&lt;br>${languageManager.currentLang.simplifier.voltageSplits}.&lt;br>`;
+    stepObject.components.forEach((component) => {
+        str += `$$\\underline{${component.U.name}} = ?$$`;
+    });
+    str += `&lt;br>`;
+    // Voltage calculation
+    stepObject.components.forEach((cpt) => {
+        if (cpt.Z.name.includes("Z")) {
+            str += `$$\\underline{${cpt.U.name}} = \\underline{${cpt.Z.name}} \\cdot  \\underline{${cpt.I.name}}$$`;
+        } else {
+            str += `$$\\underline{${cpt.U.name}} = \\underline{Z_{${cpt.Z.name}}} \\cdot  \\underline{${cpt.I.name}}$$`;
+        }
+        str += `$$= ${toPolar(cpt.Z.impedance, cpt.Z.phase)} \\cdot ${toPolar(stepObject.simplifiedTo.I.val, stepObject.simplifiedTo.I.phase)}$$`;  // use simplifiedTo val to make it more explanatory in symbolic circuits
+        str += `$$= ${toPolar(cpt.U.val, cpt.U.phase)}$$&lt;br>`;
+    });
+    return str;
+}
+
+function getNonSymbolicSeriesVC(stepObject) {
+    let str = "";
+    // Calculate current
+    // make distinction between RLC and R L C again
+    str += `${languageManager.currentLang.simplifier.relationTextSeries}.&lt;br>`;
+    str += `${languageManager.currentLang.simplifier.currentStaysTheSame}.&lt;br>`;
+    str += `$$${stepObject.simplifiedTo.I.name} = `;
+    stepObject.components.forEach((component) => {
+        str += `${component.I.name} = `
+    });
+    str = str.slice(0, -3);  // remove last =
+    str += `$$`;
+    str += `$$= ${stepObject.simplifiedTo.I.val}$$`;
+    // Voltage split
+    str += `&lt;br>${languageManager.currentLang.simplifier.voltageSplits}.&lt;br>`;
+    stepObject.components.forEach((component) => {
+        str += `$$${component.U.name} = ?$$`;
+    });
+    str += `&lt;br>`;
+    // Voltage calculation
+    stepObject.components.forEach((component) => {
+        if (stepObject.simplifiedTo.Z.name.includes("R") || stepObject.simplifiedTo.Z.name.includes("Z")) {
+            str += `$$${component.U.name} = ${component.Z.name} \\cdot  ${component.I.name}$$`;
+        } else {
+            str += `$$${component.U.name} = Z_{${component.Z.name}} \\cdot  ${component.I.name}$$`;
+        }
+        str += `$$= ${component.Z.impedance} \\cdot ${stepObject.simplifiedTo.I.val}$$`;  // use simplifiedTo val to make it more explanatory in symbolic circuits
+        str += `$$= ${component.U.val}$$&lt;br>`;
+    });
+    return str;
+}
+
+function getNonSymbolicParallelVC(stepObject) {
+    let str = "";
+    str += `${languageManager.currentLang.simplifier.relationTextParallel}.&lt;br>`;
+    str += `${languageManager.currentLang.simplifier.voltageStaysTheSame}.&lt;br>`;
+    str += `$$${stepObject.simplifiedTo.U.name} = `;
+    stepObject.components.forEach((component) => {str+= `${component.U.name} = `});
+    str = str.slice(0, -3);  // remove last =
+    str += `$$`;
+    str += `$$= ${stepObject.simplifiedTo.U.val}$$`;
+    // Current split
+    str += `&lt;br>${languageManager.currentLang.simplifier.currentSplits}.&lt;br>`;
+    stepObject.components.forEach((component) => {
+        str += `$$${component.I.name} = ?$$`;
+    });
+    str += `&lt;br>`;
+    // Current calculation
+    stepObject.components.forEach((component) => {
+        if (stepObject.simplifiedTo.Z.name.includes("R") || stepObject.simplifiedTo.Z.name.includes("Z")) {
+            str += `$$${component.I.name} = \\frac{${component.U.name}}{${component.Z.name}}$$`;
+        } else {
+            str += `$$${component.I.name} = \\frac{${component.U.name}}{Z_{${component.Z.name}}}$$`;
+        }
+        str += `$$= \\frac{${component.U.val}}{${component.Z.impedance}}$$`;
+        str += `$$= ${component.I.val}$$&lt;br>`;
+    });
+    return str;
+}
+
+function getSeriesVCDescription(stepObject) {
+    if (currentCircuitIsSymbolic()) {
+        return getSymbolicSeriesVCDescription(stepObject);
+    } else {
+        return getNonSymbolicSeriesVCDescription(stepObject);
+    }
+}
+
+function getParallelVCDescription(stepObject) {
+    if (currentCircuitIsSymbolic()) {
+        return getSymbolicParallelVCDescription(stepObject);
+    } else {
+        return getNonSymbolicParallelVCDescription(stepObject);
+    }
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="AboutPage.html">AboutPage</a></li><li><a href="CheatSheetPage.html">CheatSheetPage</a></li><li><a href="CircuitSet.html">CircuitSet</a></li><li><a href="Content.html">Content</a></li><li><a href="ExtraLiveModal.html">ExtraLiveModal</a></li><li><a href="FirstPage.html">FirstPage</a></li><li><a href="FunctionsInterface.html">FunctionsInterface</a></li><li><a href="GameOverModal.html">GameOverModal</a></li><li><a href="KirchhoffPage.html">KirchhoffPage</a></li><li><a href="LandingPage.html">LandingPage</a></li><li><a href="LandingPageVisits.html">LandingPageVisits</a></li><li><a href="LoadingSomethingPage.html">LoadingSomethingPage</a></li><li><a href="LocalStorageWriter.html">LocalStorageWriter</a></li><li><a href="MagneticPage.html">MagneticPage</a></li><li><a href="Modal.html">Modal</a></li><li><a href="NavigationPage.html">NavigationPage</a></li><li><a href="Page.html">Page</a></li><li><a href="PageManager.html">PageManager</a></li><li><a href="SelectPage.html">SelectPage</a></li><li><a href="SelectorBuilder.html">SelectorBuilder</a></li><li><a href="SetLandingPage.html">SetLandingPage</a></li><li><a href="SettingsPage.html">SettingsPage</a></li><li><a href="SimplifierPage.html">SimplifierPage</a></li><li><a href="SimplifierSVG.html">SimplifierSVG</a></li><li><a href="SkipLandingModal.html">SkipLandingModal</a></li><li><a href="SliderValues.html">SliderValues</a></li><li><a href="StepwisePage.html">StepwisePage</a></li><li><a href="TimeVal.html">TimeVal</a></li><li><a href="ToolsPage.html">ToolsPage</a></li><li><a href="WheatstonePage.html">WheatstonePage</a></li><li><a href="contentTemplate.html">contentTemplate</a></li><li><a href="modalTemplate.html">modalTemplate</a></li><li><a href="pageTemplate.html">pageTemplate</a></li></ul><h3>Global</h3><ul><li><a href="global.html#awaitVal">awaitVal</a></li><li><a href="global.html#checkJunctionLaw">checkJunctionLaw</a></li><li><a href="global.html#checkVoltageLoop">checkVoltageLoop</a></li><li><a href="global.html#circuitMapper">circuitMapper</a></li><li><a href="global.html#colors">colors</a></li><li><a href="global.html#conf">conf</a></li><li><a href="global.html#createAndShowStep0">createAndShowStep0</a></li><li><a href="global.html#createParamMap">createParamMap</a></li><li><a href="global.html#customFiles">customFiles</a></li><li><a href="global.html#generateTexts">generateTexts</a></li><li><a href="global.html#getAdditionCalculation">getAdditionCalculation</a></li><li><a href="global.html#getElementsAndRelationDescription">getElementsAndRelationDescription</a></li><li><a href="global.html#getElementsFromSvgContainer">getElementsFromSvgContainer</a></li><li><a href="global.html#getPromiseAndResolve">getPromiseAndResolve</a></li><li><a href="global.html#getReciprocalCalculation">getReciprocalCalculation</a></li><li><a href="global.html#hashObject">hashObject</a></li><li><a href="global.html#languageManager">languageManager</a></li><li><a href="global.html#main">main</a></li><li><a href="global.html#moreThanOneCircuitInSet">moreThanOneCircuitInSet</a></li><li><a href="global.html#nextKirchhoffCurrStep">nextKirchhoffCurrStep</a></li><li><a href="global.html#nextKirchhoffVoltStep">nextKirchhoffVoltStep</a></li><li><a href="global.html#nextSimplifierStep">nextSimplifierStep</a></li><li><a href="global.html#packageManager">packageManager</a></li><li><a href="global.html#pageHistory">pageHistory</a></li><li><a href="global.html#pageManager">pageManager</a></li><li><a href="global.html#participantName">participantName</a></li><li><a href="global.html#removeSourceFromElements">removeSourceFromElements</a></li><li><a href="global.html#requestResponse">requestResponse</a></li><li><a href="global.html#selectorBuilder">selectorBuilder</a></li><li><a href="global.html#serverFiles">serverFiles</a></li><li><a href="global.html#setupCalculationBtn">setupCalculationBtn</a></li><li><a href="global.html#setupCircuitContainer">setupCircuitContainer</a></li><li><a href="global.html#setupExplanationButtons">setupExplanationButtons</a></li><li><a href="global.html#setupSvgDivContainerAndData">setupSvgDivContainerAndData</a></li><li><a href="global.html#setupVoltageCurrentBtn">setupVoltageCurrentBtn</a></li><li><a href="global.html#showMessage">showMessage</a></li><li><a href="global.html#startTime">startTime</a></li><li><a href="global.html#state">state</a></li><li><a href="global.html#worker">worker</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Nov 27 2025 13:58:24 GMT+0100 (Mitteleuropäische Normalzeit)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

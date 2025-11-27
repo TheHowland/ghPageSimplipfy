@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: scripts/dataObjects/circuitMap.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: scripts/dataObjects/circuitMap.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>class CircuitMap {
+    /** @type {string} */
+    circuitDivID
+    /** @type {string} */
+    btn
+    /** @type {string} */
+    btnOverlay
+    /** @type {string} */
+    circuitFile
+    /** @type {string} */
+    sourceDir
+    /** @type {string} */
+    svgFile
+    /** @type {string} */
+    selectorGroup
+    /** @type {string} */
+    voltage
+    /** @type {string} */
+    frequency
+    /** @type {window.definitions.mode} */
+    mode
+
+    /**
+     *
+     * @param circuitFileName {string} name of the file
+     * @param dir {window.definitions.allowedDirNames} the directory the circuit is saved in
+     * @param id {string} the id of the circuit
+     * @param parent {Array&lt;CircuitMap>} the list in which this CircuitMap is saved
+     * @param mode {window.definitions.mode} the mode for wich this circuit map is used (changes paths)
+     * @returns {CircuitMap} the circuit map for the passed arguments
+     */
+    //createCircuitMap
+    async init(circuitFileName, dir, id, parent,
+               mode = window.definitions.mode.learn) {
+        this.circuitId = circuitFileName.split(".")[0];
+        let circuitId = this.circuitId;
+
+        this.sourceDir = dir;
+        this.selectorGroup = id;
+        this.circuitFile = circuitFileName;
+        this.parent = parent; //can be used to navigate through the list this circuit map is part of
+        this.mode = mode;
+
+        let addOn = this.#addOn
+        this.circuitDivID = `${addOn}${circuitId}-${id}-div`;
+        this.btn = `${addOn}${circuitId}-${id}-btn`;
+        this.btnOverlay = `${addOn}${circuitId}-${id}-overlay`;
+
+        let path = this.circuitPath + `/${circuitId}.txt`;
+        let result = await this.#readVoltageAndFreq(path);
+        this.voltage = result.voltage;
+        this.frequency = result.frequency;
+
+        return this;
+    }
+
+    /**
+     * get a string back that is used to differentiate between accordions the div, btn and overlay id are created as
+     * follows in the selector builder: ${addOn}${circuitId}-${id}-div; ${addOn}${circuitId}-${id}-btn,
+     * ${addOn}${circuitId}-${id}-overlay
+     * @returns {string} returns a string to differentiate between accordions
+     * */
+    get #addOn(){
+        if (this.mode === window.definitions.mode.custom) return "upload-"
+        else return ""
+    }
+
+    /**
+     * @param netlist {string} the netlist of the scanned circuit
+     * @returns {CircuitMap} the circuit map for the created netlist
+     * saves the scanned netlist into conf.tools.svgScan.path.dir to load it with a SimplifierPage and
+     * returns the according CircuitMap
+     * */
+    async initForScan(netlist){
+        await state.apis.pyodide.writeFile(conf.tools.svgScan.paths.dir, netlist);
+
+        this.circuitDivID = `scanned-circuit-div`;
+        this.btn = `scanned-circuit-btn`;
+        this.btnOverlay = `scanned-circuit-overlay`;
+        this.circuitFile = conf.tools.svgScan.names.file;
+        this.sourceDir = "";
+        this.selectorGroup = "";
+        this.voltage = "";
+        this.frequency = "";
+        this.parent = [this]; //if this.nextCircuitMap is called return this element again
+        this.mode = window.definitions.mode.qr
+
+        return this;
+    }
+
+    get paramMap() {
+        return createParamMap();
+    }
+
+    get solutionPath(){
+        return conf.pyodide.paths.solutions;
+    }
+
+    get circuitPath(){
+        if (this.mode === window.definitions.mode.qr) {
+            // scanned QR circuits
+            return this.qrCircuitsPath
+        } else if (this.mode === window.definitions.mode.custom) {
+            // Own uploaded zip circuits
+            return this.customCircuitsPath
+        } else {
+            // "normal" circuits
+            return this.standardCircuitsPath
+        }
+    }
+
+    get qrCircuitsPath(){
+        return conf.pyodide.paths.workingDir;
+    }
+
+    get customCircuitsPath(){
+        return conf.tools.customCircuits.paths.dir + `/${state.selectedZipDirName}/${this.sourceDir}`
+    }
+
+    get standardCircuitsPath(){
+        return `${conf.pyodide.paths.circuits}/${this.sourceDir}`
+    }
+
+    /** @returns {string} the path to the location of the overview svg file for the selector under learn */
+    get overViewSvgFile(){
+        return this.standardCircuitsPath+`/${this.circuitId}_step0.svg`;
+    }
+
+    /** @returns {string} the path to the location of the overview svg file for the custom circuits */
+    get customOverViewSvgFile(){
+        return this.customCircuitsPath+`/${this.circuitId}_step0.svg`;
+    }
+
+    /**
+     * @returns {Promise&lt;{voltage: string, frequency: string}>}
+     */
+    async #readVoltageAndFreq(path) {
+        let file = await state.apis.pyodide.readFile(path, "utf8");
+        const lines = file.split('\n');
+
+        for (let line of lines) {
+            const matchDC = line.match(/^V\d+ \d+ \d+ dc \{(.*?)\}/);
+            const matchAC = line.match(/^V\d+ \d+ \d+ ac \{(.*?)\} \{.*?\} \{(.*?)\}/);
+
+            if (matchDC) {
+                return {voltage: matchDC[1] + "V", frequency: ""};
+            } else if (matchAC) {
+                let omegaStr = matchAC[2].trim();
+                let frequency;
+                if (omegaStr.includes("2*pi")) {
+                    omegaStr = omegaStr.replace(/pi/g, "Math.PI");
+                }
+                frequency = eval(omegaStr.replace(/pi/g, "Math.PI")) / (2 * Math.PI);
+                return {voltage: matchAC[1] + "V", frequency: this.#formatFrequency(Math.round(frequency))};
+            }
+        }
+
+        return {voltage: "", frequency: ""};
+    }
+
+    #formatFrequency(frequency) {
+        if (frequency >= 1e9) {
+            return (frequency / 1e9).toFixed(1) + 'GHz';
+        } else if (frequency >= 1e6) {
+            return (frequency / 1e6).toFixed(1) + 'MHz';
+        } else if (frequency >= 1e3) {
+            return (frequency / 1e3).toFixed(1) + 'kHz';
+        } else {
+            return frequency + 'Hz';
+        }
+    }
+
+    /** uses the parent filed of the CircuitMap to determine the next element in the list
+     * this way we don't need to keep which CircuitFilesManager is handling this right now because the circuits
+     * know what list they are part of and the next element can be found by getting their index in their parent list and
+     * incrementing the index
+     * */
+    nextCircuitMap(circuitMap) {
+        let newIdx = this.parent.indexOf(state.currentCircuitMap)
+        if (newIdx &lt;= this.parent.length - 1) {
+            return this.parent[newIdx+1];
+        }
+        else{
+            return this.parent[0];
+        }
+    }
+
+    async svgData(){
+        if (this.mode === window.definitions.mode.custom) return this.#getSvgDataCustomCircuits()
+        else return this.#getSvgDataServerCircuits()
+    }
+
+    /**
+     * [bar description]
+     * @return {string} svg-data
+     */
+    async #getSvgDataCustomCircuits(){
+        /**
+         * @param
+         * returns the svg-Data as string
+         * cathces a potential file read error internally
+         * file will be generated if not found or read error occures
+         * read error is printed to the console
+         **/
+        let isValidSyntax, svgData, errMsgs, warnMsgs;
+        let path = this.customOverViewSvgFile
+        let isFile = await state.apis.pyodide.isFile(path);
+
+        if (isFile){
+            svgData = await state.apis.pyodide.readFile(path);
+            return svgData;
+        }
+
+        /** @type {HTMLDivElement} */
+        const circuitDiv = document.getElementById(this.circuitDivID);
+        // generate svg for uploaded circuits
+        circuitDiv.style.minHeight = "100px";
+        circuitDiv.innerHTML = `&lt;p style="color: ${colors.currentForeground};">${this.circuitFile}&lt;/p>`;
+        // create step 0 data
+        let dirName = state.selectedZipDirName;
+        // OLD: await state.stepSolverAPI.initStepSolver(circuitMap.circuitFile, conf.tools.customCircuits.paths.dir + `${dirName}/${circuitMap.sourceDir}`, paramMap);
+        // let obj = await state.stepSolverAPI.createStep0();
+        // Use force draw instead of stepSolverAPI to not get collision errors
+        // Read netlist from user circuits path
+
+        let netlist = await state.apis.pyodide.readFile(conf.tools.customCircuits.paths.dir + `/${state.selectedZipDirName}/${this.sourceDir}/${this.circuitFile}`);
+        let paramMap = createParamMap();
+        let [optionsString, rawNetlist] = extractCommentsAndNetlist(netlist);
+        [isValidSyntax, svgData, errMsgs, warnMsgs] = await state.apis.pyodide.forceDrawing(rawNetlist, paramMap, optionsString);
+        return svgData;
+    }
+
+    /**
+     * [bar description]
+     * @return {string} svg-data
+     */
+    async #getSvgDataServerCircuits(){
+        let svgData = await state.apis.pyodide.readFile(this.overViewSvgFile, "utf8");
+        return svgData;
+    }
+
+}</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="AboutPage.html">AboutPage</a></li><li><a href="CheatSheetPage.html">CheatSheetPage</a></li><li><a href="CircuitSet.html">CircuitSet</a></li><li><a href="Content.html">Content</a></li><li><a href="ExtraLiveModal.html">ExtraLiveModal</a></li><li><a href="FirstPage.html">FirstPage</a></li><li><a href="FunctionsInterface.html">FunctionsInterface</a></li><li><a href="GameOverModal.html">GameOverModal</a></li><li><a href="KirchhoffPage.html">KirchhoffPage</a></li><li><a href="LandingPage.html">LandingPage</a></li><li><a href="LandingPageVisits.html">LandingPageVisits</a></li><li><a href="LoadingSomethingPage.html">LoadingSomethingPage</a></li><li><a href="LocalStorageWriter.html">LocalStorageWriter</a></li><li><a href="MagneticPage.html">MagneticPage</a></li><li><a href="Modal.html">Modal</a></li><li><a href="NavigationPage.html">NavigationPage</a></li><li><a href="Page.html">Page</a></li><li><a href="PageManager.html">PageManager</a></li><li><a href="SelectPage.html">SelectPage</a></li><li><a href="SelectorBuilder.html">SelectorBuilder</a></li><li><a href="SetLandingPage.html">SetLandingPage</a></li><li><a href="SettingsPage.html">SettingsPage</a></li><li><a href="SimplifierPage.html">SimplifierPage</a></li><li><a href="SimplifierSVG.html">SimplifierSVG</a></li><li><a href="SkipLandingModal.html">SkipLandingModal</a></li><li><a href="SliderValues.html">SliderValues</a></li><li><a href="StepwisePage.html">StepwisePage</a></li><li><a href="TimeVal.html">TimeVal</a></li><li><a href="ToolsPage.html">ToolsPage</a></li><li><a href="WheatstonePage.html">WheatstonePage</a></li><li><a href="contentTemplate.html">contentTemplate</a></li><li><a href="modalTemplate.html">modalTemplate</a></li><li><a href="pageTemplate.html">pageTemplate</a></li></ul><h3>Global</h3><ul><li><a href="global.html#awaitVal">awaitVal</a></li><li><a href="global.html#checkJunctionLaw">checkJunctionLaw</a></li><li><a href="global.html#checkVoltageLoop">checkVoltageLoop</a></li><li><a href="global.html#circuitMapper">circuitMapper</a></li><li><a href="global.html#colors">colors</a></li><li><a href="global.html#conf">conf</a></li><li><a href="global.html#createAndShowStep0">createAndShowStep0</a></li><li><a href="global.html#createParamMap">createParamMap</a></li><li><a href="global.html#customFiles">customFiles</a></li><li><a href="global.html#generateTexts">generateTexts</a></li><li><a href="global.html#getAdditionCalculation">getAdditionCalculation</a></li><li><a href="global.html#getElementsAndRelationDescription">getElementsAndRelationDescription</a></li><li><a href="global.html#getElementsFromSvgContainer">getElementsFromSvgContainer</a></li><li><a href="global.html#getPromiseAndResolve">getPromiseAndResolve</a></li><li><a href="global.html#getReciprocalCalculation">getReciprocalCalculation</a></li><li><a href="global.html#hashObject">hashObject</a></li><li><a href="global.html#languageManager">languageManager</a></li><li><a href="global.html#main">main</a></li><li><a href="global.html#moreThanOneCircuitInSet">moreThanOneCircuitInSet</a></li><li><a href="global.html#nextKirchhoffCurrStep">nextKirchhoffCurrStep</a></li><li><a href="global.html#nextKirchhoffVoltStep">nextKirchhoffVoltStep</a></li><li><a href="global.html#nextSimplifierStep">nextSimplifierStep</a></li><li><a href="global.html#packageManager">packageManager</a></li><li><a href="global.html#pageHistory">pageHistory</a></li><li><a href="global.html#pageManager">pageManager</a></li><li><a href="global.html#participantName">participantName</a></li><li><a href="global.html#removeSourceFromElements">removeSourceFromElements</a></li><li><a href="global.html#requestResponse">requestResponse</a></li><li><a href="global.html#selectorBuilder">selectorBuilder</a></li><li><a href="global.html#serverFiles">serverFiles</a></li><li><a href="global.html#setupCalculationBtn">setupCalculationBtn</a></li><li><a href="global.html#setupCircuitContainer">setupCircuitContainer</a></li><li><a href="global.html#setupExplanationButtons">setupExplanationButtons</a></li><li><a href="global.html#setupSvgDivContainerAndData">setupSvgDivContainerAndData</a></li><li><a href="global.html#setupVoltageCurrentBtn">setupVoltageCurrentBtn</a></li><li><a href="global.html#showMessage">showMessage</a></li><li><a href="global.html#startTime">startTime</a></li><li><a href="global.html#state">state</a></li><li><a href="global.html#worker">worker</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a> on Thu Nov 27 2025 13:58:24 GMT+0100 (Mitteleuropäische Normalzeit)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
